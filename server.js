@@ -12,7 +12,8 @@ const {
     default: makeWASocket,
     useMultiFileAuthState,
     DisconnectReason,
-    fetchLatestBaileysVersion
+    fetchLatestBaileysVersion,
+    Browsers
 } = require('@whiskeysockets/baileys');
 const path = require('path');
 const fs = require('fs');
@@ -80,18 +81,25 @@ async function connectToWhatsApp() {
         }
 
         const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-        const { version, isLatest } = await fetchLatestBaileysVersion();
-        currentWaVersion = version;
-        console.log(`[WhatsApp] Usando versão WA Web: ${version.join('.')} (isLatest: ${isLatest})`);
-
-        sock = makeWASocket({
-            version,
+        const socketConfig = {
             logger,
             auth: state,
-            browser: ['G-VIS Monitor', 'Chrome', '120.0.0'],
+            browser: Browsers.ubuntu('Chrome'),
             syncFullHistory: false,
             markOnlineOnConnect: false // Inicia sem marcar online
-        });
+        };
+
+        if (consecutive405Errors === 0) {
+            const { version, isLatest } = await fetchLatestBaileysVersion();
+            currentWaVersion = version;
+            socketConfig.version = version;
+            console.log(`[WhatsApp] Usando versão WA Web: ${version.join('.')} (isLatest: ${isLatest})`);
+        } else {
+            currentWaVersion = null;
+            console.log('[WhatsApp] Erro 405 anterior detectado. Usando versão padrão embutida do Baileys...');
+        }
+
+        sock = makeWASocket(socketConfig);
 
         sock.ev.on('creds.update', saveCreds);
 
