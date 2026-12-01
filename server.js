@@ -8,13 +8,13 @@ const express = require('express');
 const cors = require('cors');
 const pino = require('pino');
 const QRCode = require('qrcode');
-const {
-    default: makeWASocket,
-    useMultiFileAuthState,
-    DisconnectReason,
-    fetchLatestBaileysVersion,
-    Browsers
-} = require('@whiskeysockets/baileys');
+let baileysModule = null;
+async function getBaileys() {
+    if (!baileysModule) {
+        baileysModule = await import('@whiskeysockets/baileys');
+    }
+    return baileysModule;
+}
 const path = require('path');
 const fs = require('fs');
 let testRunner = null;
@@ -79,6 +79,14 @@ async function connectToWhatsApp() {
         if (!fs.existsSync(AUTH_DIR)) {
             fs.mkdirSync(AUTH_DIR, { recursive: true });
         }
+
+        const {
+            default: makeWASocket,
+            useMultiFileAuthState,
+            DisconnectReason,
+            fetchLatestBaileysVersion,
+            Browsers
+        } = await getBaileys();
 
         const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
         const socketConfig = {

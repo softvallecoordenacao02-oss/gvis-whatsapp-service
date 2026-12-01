@@ -5,10 +5,10 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "update-baileys": "npm install @whiskeysockets/baileys@legacy"
+    "update-baileys": "npm install @whiskeysockets/baileys@latest"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "^6.7.24",
+    "@whiskeysockets/baileys": "^7.0.0-rc14",
     "cors": "^2.8.5",
     "express": "^4.19.2",
     "pino": "^9.0.0",
