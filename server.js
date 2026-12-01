@@ -124,8 +124,9 @@ async function connectToWhatsApp() {
             if (connection === 'close') {
                 isConnected = false;
                 const statusCode = lastDisconnect?.error?.output?.statusCode;
+                const errMsg = lastDisconnect?.error?.message || '';
                 const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
-                console.log(`[WhatsApp] Conexão fechada. Motivo: ${statusCode}. Reconectar: ${shouldReconnect}`);
+                console.log(`[WhatsApp] Conexão fechada. Motivo: ${statusCode} (${errMsg}). Reconectar: ${shouldReconnect}`);
 
                 if (statusCode === 405) {
                     consecutive405Errors++;
