@@ -36,6 +36,7 @@ let currentQr = null;
 let isConnected = false;
 let botUser = null;
 let lastPresenceUpdate = null;
+let currentWaVersion = null;
 const startTime = Date.now();
 
 // Logger silencioso para não poluir o terminal
@@ -78,7 +79,9 @@ async function connectToWhatsApp() {
         }
 
         const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-        const { version } = await fetchLatestBaileysVersion();
+        const { version, isLatest } = await fetchLatestBaileysVersion();
+        currentWaVersion = version;
+        console.log(`[WhatsApp] Usando versão WA Web: ${version.join('.')} (isLatest: ${isLatest})`);
 
         sock = makeWASocket({
             version,
@@ -184,6 +187,7 @@ app.get('/status', async (req, res) => {
         targetGroupJid,
         groupsCount,
         uptime_seconds: Math.floor((Date.now() - startTime) / 1000),
+        waVersion: currentWaVersion ? currentWaVersion.join('.') : null,
         serverTime: new Date().toLocaleString('pt-BR', { timeZone: 'America/Recife' }),
         lastPresenceUpdate
     });
@@ -471,30 +475,15 @@ app.get('/executar-teste', async (req, res) => {
 // AUTOMAÇÃO 100% NUVEM (A CADA 1 HORA)
 // ==========================================
 const TEST_INTERVAL_MS = 60 * 60 * 1000; // 1 hora
+const VERCEL_API_TESTE = process.env.VERCEL_API_TESTE || 'https://testegvisa.vercel.app/api/teste';
+
 setInterval(async () => {
-    if (!testRunner) return; // Se testRunner não estiver presente, a execução é delegada à Vercel
-
-    console.log('[Automação Nuvem ⏰] Iniciando teste de performance automático horário...');
+    console.log('[Automação Nuvem ⏰] Disparando teste automático horário via Vercel...');
     try {
-        const { resultado, mensagemWhatsApp } = await testRunner.executarTestePerformance();
-        console.log('[Automação Nuvem] ✅ Teste executado com sucesso!');
-
-        if (sock && isConnected) {
-            const groups = await sock.groupFetchAllParticipating();
-            const groupList = Object.values(groups);
-            const foundGroup = groupList.find(isOfficialTestGroup);
-            if (foundGroup) {
-                await sock.sendMessage(foundGroup.id, { text: mensagemWhatsApp });
-                await setOfflineMode();
-                console.log(`[Automação Nuvem] 📲 Relatório enviado exclusivamente para o grupo oficial: ${foundGroup.subject} (${foundGroup.id})`);
-            } else {
-                console.warn(`[Automação Nuvem] 🛑 Grupo oficial 'Teste do G-VIS' (${OFFICIAL_GROUP_JID}) não encontrado. Nenhuma mensagem enviada.`);
-            }
-        } else {
-            console.log('[Automação Nuvem] ℹ️ WhatsApp offline no momento.');
-        }
+        const resp = await fetch(VERCEL_API_TESTE);
+        console.log(`[Automação Nuvem ⏰] Teste automático horário concluído com sucesso! Status HTTP: ${resp.status}`);
     } catch (err) {
-        console.error('[Automação Nuvem] Erro no teste automático:', err.message);
+        console.error('[Automação Nuvem] Erro ao disparar teste horário na Vercel:', err.message);
     }
 }, TEST_INTERVAL_MS);
 

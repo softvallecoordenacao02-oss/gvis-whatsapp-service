@@ -4,10 +4,11 @@
   "description": "Microserviço Baileys WhatsApp para Notificações do G-VIS no Render",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "update-baileys": "npm install @whiskeysockets/baileys@legacy"
   },
   "dependencies": {
-    "@whiskeysockets/baileys": "^6.6.0",
+    "@whiskeysockets/baileys": "^6.7.24",
     "cors": "^2.8.5",
     "express": "^4.19.2",
     "pino": "^9.0.0",
