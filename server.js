@@ -37,6 +37,7 @@ let isConnected = false;
 let botUser = null;
 let lastPresenceUpdate = null;
 let currentWaVersion = null;
+let consecutive405Errors = 0;
 const startTime = Date.now();
 
 // Logger silencioso para não poluir o terminal
@@ -86,7 +87,6 @@ async function connectToWhatsApp() {
         sock = makeWASocket({
             version,
             logger,
-            printQRInTerminal: true,
             auth: state,
             browser: ['G-VIS Monitor', 'Chrome', '120.0.0'],
             syncFullHistory: false,
@@ -101,6 +101,7 @@ async function connectToWhatsApp() {
             if (qr) {
                 currentQr = qr;
                 isConnected = false;
+                consecutive405Errors = 0;
                 console.log('[WhatsApp] Novo QR Code gerado.');
             }
 
@@ -109,6 +110,19 @@ async function connectToWhatsApp() {
                 const statusCode = lastDisconnect?.error?.output?.statusCode;
                 const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
                 console.log(`[WhatsApp] Conexão fechada. Motivo: ${statusCode}. Reconectar: ${shouldReconnect}`);
+
+                if (statusCode === 405) {
+                    consecutive405Errors++;
+                    if (consecutive405Errors >= 3) {
+                        console.log('[WhatsApp] Erro 405 recorrente. Limpando sessão antiga para gerar novo QR Code...');
+                        consecutive405Errors = 0;
+                        try {
+                            fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+                        } catch (e) {}
+                        setTimeout(connectToWhatsApp, 3000);
+                        return;
+                    }
+                }
 
                 if (shouldReconnect) {
                     setTimeout(connectToWhatsApp, 5000);
@@ -122,6 +136,7 @@ async function connectToWhatsApp() {
             } else if (connection === 'open') {
                 isConnected = true;
                 currentQr = null;
+                consecutive405Errors = 0;
                 botUser = sock.user ? sock.user.id : 'Conectado';
                 console.log(`[WhatsApp] ✅ Conectado com sucesso! Usuário: ${botUser}`);
 
