@@ -85,6 +85,7 @@ async function connectToWhatsApp() {
             useMultiFileAuthState,
             DisconnectReason,
             fetchLatestBaileysVersion,
+            fetchLatestWaWebVersion,
             Browsers
         } = await getBaileys();
 
@@ -98,10 +99,16 @@ async function connectToWhatsApp() {
         };
 
         if (consecutive405Errors === 0) {
-            const { version, isLatest } = await fetchLatestBaileysVersion();
-            currentWaVersion = version;
-            socketConfig.version = version;
-            console.log(`[WhatsApp] Usando versão WA Web: ${version.join('.')} (isLatest: ${isLatest})`);
+            let versionInfo = null;
+            if (typeof fetchLatestWaWebVersion === 'function') {
+                versionInfo = await fetchLatestWaWebVersion().catch(() => null);
+            }
+            if (!versionInfo || !versionInfo.version) {
+                versionInfo = await fetchLatestBaileysVersion();
+            }
+            currentWaVersion = versionInfo.version;
+            socketConfig.version = versionInfo.version;
+            console.log(`[WhatsApp] Usando versão WA Web: ${versionInfo.version.join('.')} (isLatest: ${versionInfo.isLatest})`);
         } else {
             currentWaVersion = null;
             console.log('[WhatsApp] Erro 405 anterior detectado. Usando versão padrão embutida do Baileys...');
